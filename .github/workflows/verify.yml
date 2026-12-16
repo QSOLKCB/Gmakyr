@@ -91,3 +91,42 @@ jobs:
           python3 tools/blender.py "$out/cold.json" "$out/cold.blend"
           blender --background --factory-startup --disable-autoexec --threads 2 \
             --python-exit-code 1 --python tests/check_blockout.py -- "$out/cold.json" "$out/cold.blend"
+
+  package:
+    name: Package the static editor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Stage runtime modules and notices only
+        run: |
+          python3 tools/vendor.py
+          mkdir -p "$RUNNER_TEMP/site/src"
+          cp index.html studio.css LICENSE NOTICE "$RUNNER_TEMP/site/"
+          cp src/*.js "$RUNNER_TEMP/site/src/"
+          cp -R vendor "$RUNNER_TEMP/site/"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/site/revision.txt"
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    name: Publish verified main to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [source, browser, blender, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
