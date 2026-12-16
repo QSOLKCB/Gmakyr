@@ -58,6 +58,8 @@ jobs:
           echo '741ff1f5742c5a4a25d2f829e8395355e43f7a5ae2ebc6368e9ae2df0efb69cf  uv.tar.gz' | sha256sum --check -
           tar -xzf uv.tar.gz uv-x86_64-unknown-linux-gnu/uv
           echo "$RUNNER_TEMP/uv-x86_64-unknown-linux-gnu" >> "$GITHUB_PATH"
+      - name: Limit package installation to Ubuntu on this runner
+        run: bash .github/ubuntu-only.sh
       - name: Provision Chromium
         run: |
           uv --version
@@ -66,6 +68,9 @@ jobs:
         env:
           FOUNDRY_FIXTURE: tests/fixtures/foundry
         run: uv run --offline --no-project --python 3.12 --with playwright==1.62.0 python tests/browser.py
+
+      - name: Record Chromium timing and GC observations
+        run: uv run --offline --no-project --python 3.12 --with playwright==1.62.0 python tests/bench.py
 
   blender:
     name: Blender export and readback
@@ -79,6 +84,8 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version: '1.4.5'
+      - name: Limit package installation to Ubuntu on this runner
+        run: bash .github/ubuntu-only.sh
       - name: Install Ubuntu Blender
         run: |
           sudo apt-get update

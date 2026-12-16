@@ -22,6 +22,13 @@ class Studio(SimpleHTTPRequestHandler):
         self.path=path
         return super().send_head()
 
+    def copyfile(self, source, outputfile):
+        # Stopping a preview can terminate its worker mid-module download.
+        try:
+            super().copyfile(source, outputfile)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     def end_headers(self):
         self.send_header('Cache-Control','no-store')
         self.send_header('Content-Security-Policy',"default-src 'self'; connect-src 'none'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")

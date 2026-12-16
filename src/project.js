@@ -50,15 +50,18 @@ export async function hash(value){
   return [...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('');
 }
 export const identity=p=>hash(JSON.stringify(p));
-export function describe(p){
-  const {scene:s}=p,world=compileScene(s),survey=surveyScene(s);
+export function analyse(input){
+  const world=compileScene(input),s=world.scene,survey=surveyScene(s);
   let chunks=null;
   try{
     const grid=chunkGrid(world.boxes,8);
     chunks={occupied:grid.chunks,nearSpawn:grid.query([s.spawn[0],1.59,s.spawn[1]],0).length};
   }catch(error){chunks={warning:error.message};}
-  return {name:s.name,connected:survey.connected,distance:survey.distance,
-    legs:survey.legs.map(({path,...leg})=>leg),boxes:world.boxes.length,chunks};
+  return {name:s.name,...survey,boxes:world.boxes.length,chunks};
+}
+export function describe(p){
+  const r=analyse(p.scene);
+  return {...r,legs:r.legs.map(({path,...leg})=>leg)};
 }
 function index(rows,id){
   const i=rows.findIndex(r=>r.id===id);
@@ -68,7 +71,11 @@ function index(rows,id){
 // Both the UI and the command line pass inert JSON through the same reducer.
 export function edit(p,ops){
   if(!Array.isArray(ops)||!ops.length||ops.length>128)throw Error('Expected 1–128 operations');
-  const draft=structuredClone(p),s=draft.scene;
+  // Changes replace rows, never mutate a nested asset or position in place.
+  // Preserve FPSJS's compiled-world cache on sound and event-only edits.
+  const draft={...p},s={...p.scene,instances:p.scene.instances.slice(),
+    assets:p.scene.assets.slice(),materials:p.scene.materials.slice()};
+  if(ops.some(op=>!['music','voice','events'].includes(op?.op)))draft.scene=s;
   for(const op of ops){
     switch(op?.op){
       case 'place':keys(op,'op instance');s.instances.push(op.instance);break;
