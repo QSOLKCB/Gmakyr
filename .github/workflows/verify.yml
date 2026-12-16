@@ -1,0 +1,93 @@
+name: Gmakyr verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gmakyr-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source:
+    name: Vendor lock, Bun and mission replay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.5'
+      - name: Check source inventory and run the Bun suite
+        run: |
+          git rev-parse HEAD HEAD^{tree}
+          test "$(bun --version)" = 1.4.5
+          python3 --version
+          python3 tools/vendor.py
+          bun test ./tests
+      - name: Apply the sample patch and verify the saved FPSJS replay
+        run: bash tests/mission.sh "$RUNNER_TEMP/mission"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cold-storage-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/mission/
+          if-no-files-found: error
+          retention-days: 14
+
+  browser:
+    name: Playwright, WebGL and audio
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install verified uv 0.8.22 for Linux x86-64
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 --max-time 90 -o uv.tar.gz \
+            https://github.com/astral-sh/uv/releases/download/0.8.22/uv-x86_64-unknown-linux-gnu.tar.gz
+          echo '741ff1f5742c5a4a25d2f829e8395355e43f7a5ae2ebc6368e9ae2df0efb69cf  uv.tar.gz' | sha256sum --check -
+          tar -xzf uv.tar.gz uv-x86_64-unknown-linux-gnu/uv
+          echo "$RUNNER_TEMP/uv-x86_64-unknown-linux-gnu" >> "$GITHUB_PATH"
+      - name: Provision Chromium
+        run: |
+          uv --version
+          uv run --no-project --python 3.12 --with playwright==1.62.0 python -m playwright install --with-deps chromium
+      - name: Exercise the loopback editor and FOUNDRY palette
+        env:
+          FOUNDRY_FIXTURE: tests/fixtures/foundry
+        run: uv run --offline --no-project --python 3.12 --with playwright==1.62.0 python tests/browser.py
+
+  blender:
+    name: Blender export and readback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.5'
+      - name: Install Ubuntu Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender python3-numpy
+          blender --version
+      - name: Export Cold Storage and reopen it in a fresh process
+        run: |
+          out="$RUNNER_TEMP/mission"
+          bash tests/mission.sh "$out"
+          python3 tools/blender.py "$out/cold.json" "$out/cold.blend"
+          blender --background --factory-startup --disable-autoexec --threads 2 \
+            --python-exit-code 1 --python tests/check_blockout.py -- "$out/cold.json" "$out/cold.blend"

@@ -54,13 +54,27 @@ The CLI compiles the exact scene before launching a factory-clean background Ble
 
 ## Regression tests
 
+[Gmakyr verification](https://github.com/QSOLKCB/Gmakyr/actions/workflows/verify.yml) runs on pull request heads, pushes to main and manual dispatch. Three jobs check the source and replay, the browser editor and the Blender handoff. Each runs on a GitHub-hosted Ubuntu runner without sibling checkouts. The source job keeps the Cold Storage project, patch, FPSJS scene, replay and SHA-256 checksums for 14 days. Run `sha256sum -c SHA256SUMS` inside the extracted artifact to verify it.
+
+To reproduce the source and browser checks locally, use a fresh output directory and a provisioned browser.
+
 ```sh
 python3 tools/vendor.py
 bun test ./tests
-bun run test:browser
+bash tests/mission.sh /tmp/gmakyr-mission
+FOUNDRY_FIXTURE=tests/fixtures/foundry bun run test:browser
 ```
 
-The browser command uses Python Playwright and Chromium. For an isolated first-time setup with uv, provision them once using `uv run --no-project --with playwright==1.62.0 python -m playwright install chromium`. Then run `uv run --offline --no-project --with playwright==1.62.0 python tests/browser.py`. Alternatively set CHROMIUM to an installed browser executable. The test starts its own temporary localhost server, checks editing, undo, stale proposals, events, WebGL, exported audio hashes, a short extraction, replay verification and narrow layout. It fails on unexpected page errors or remote requests. The optional FOUNDRY_FIXTURE directory adds a local synthetic palette check using the original demoGLB package with assetId original, origin synthetic, author and licence null and rightsStatus NOT REVIEWED.
+The browser command uses Python Playwright and Chromium. For an isolated first-time setup with uv, provision them once using `uv run --no-project --with playwright==1.62.0 python -m playwright install chromium`. Then run `FOUNDRY_FIXTURE=tests/fixtures/foundry uv run --offline --no-project --with playwright==1.62.0 python tests/browser.py`. Alternatively set CHROMIUM to an installed browser executable. The test starts its own temporary localhost server, checks editing, undo, stale proposals, events, WebGL, exported audio hashes, a short extraction, replay verification and narrow layout. It fails on unexpected page errors or remote requests. The optional FOUNDRY_FIXTURE directory adds a local synthetic palette check using the original demoGLB package with assetId original, origin synthetic, author and licence null and rightsStatus NOT REVIEWED.
+
+To repeat the optional Blender check after the mission test, run these commands from the repository root. The second process reopens the file and verifies the project digest, object counts, markers and crate transform.
+
+```sh
+out=/tmp/gmakyr-mission
+python3 tools/blender.py "$out/cold.json" "$out/cold.blend"
+blender --background --factory-startup --disable-autoexec --threads 2 \
+  --python-exit-code 1 --python tests/check_blockout.py -- "$out/cold.json" "$out/cold.blend"
+```
 
 Tested with Bun 1.4.5, Python 3.12.16, Chromium 158.0.8127.0, Playwright 1.62.0 and Blender 4.3.2. Headless graphics checks do not measure native GPU performance.
 
