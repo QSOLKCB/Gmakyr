@@ -1,0 +1,5 @@
+[
+  {"op":"rename","name":"Cold Storage"},
+  {"op":"place","instance":{"id":"cold-store","asset":"crate","at":[-8,0,-5],"turn":1,"scale":1.25}},
+  {"op":"music","settings":{"seed":808,"bpm":144,"style":"Rush","adsr":[[0,3,10,2],[1,2,6,1],[0,2,3,1],[0,1,2,0]]}}
+]

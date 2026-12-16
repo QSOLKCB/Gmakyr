@@ -1,0 +1,16 @@
+Gmakyr — QSOL-IMC
+Apache License 2.0. See LICENSE.
+
+The vendor directory contains unmodified local source files, licences and
+applicable notices from QSOLKCB/FPSJS, QSOLKCB/VANILLAJS and QSOLKCB/FOUNDRY.
+See vendor/lock.json for commit pins and individual SHA-256 digests.
+FPSJS also carries its own pinned VANILLAJS dependency and notices.
+
+Design references only
+4ian/GDevelop 18170452f518ef66e7fbc52c117bd5105139b79f — event sheet and object editor
+PixelGuys/Cubyz a65fb6cb1ca82196c65c2d5497cc1f50c746a6a9 — sparse 3D chunks and detail
+klaussilveira/qengine 4bbbb604e5ce578541c8ed8c9f1f428d4fbf6c32 — level and gameplay separation
+Kavex/GameDev-Resources f7c89aae1128fe1ab5f5acaec4c1ab76ee87c7c3 — per-asset provenance review
+
+No source, assets, listings or samples from these four projects are included.
+The original chip music and robot voice use no commercial recordings.

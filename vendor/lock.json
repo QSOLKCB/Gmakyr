@@ -1,0 +1,42 @@
+{
+  "commits": {
+    "FOUNDRY": "96b1f0d8cc7b38ad8051a9030cabc91837015e22",
+    "FPSJS": "7416422c80a6f191c787ea2719b1db9302bd695adb513f71ffbd88508e785c7c",
+    "VANILLAJS": "65067e422c6646bc275405f45dafca6634e5b795"
+  },
+  "sha256": {
+    "FOUNDRY/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "FOUNDRY/foundry/glb.js": "38ad1b1673a542dddfe6e574cd76a828dd410f5e33e3b80a0360ff1641165bf2",
+    "FOUNDRY/foundry/rig-format.js": "4deaad3d52bd121321088c774d6aa00207197fbf4713d3356de6a6624c426a83",
+    "FOUNDRY/sdk/manifest.js": "1d31a74dbcbecaa461a1ff60d5eb1b01287d1513a5123d0ef6bde32bf62736f6",
+    "FOUNDRY/sdk/palette.js": "a750733a4234b00d41be3ae3dcbcb1769af86680b6bda5adb5f591f3a28a5329",
+    "FOUNDRY/sdk/runtime.js": "526df415de03be8ff908d8cce8bf30e226da67281e01a2d2700fc899588b1aff",
+    "FPSJS/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "FPSJS/NOTICE": "1cadc42ae52cb677f340f32855541740628bc2774c5fd6fdc9b3526e2da12f46",
+    "FPSJS/modules/hybrid/floor.js": "c103b4e8574481b5ce8a19093ee399a979f1be2a879dfb3f38e39b02197771df",
+    "FPSJS/modules/hybrid/scene.js": "4bdd43bd9e9c182343b9d49d71366e5781f1091cb7ae07a89a351218cfd56420",
+    "FPSJS/modules/hybrid/station.js": "46504ada37c95294746fba8ac492bae3db3c34f5b7a3364a78ccd6fe0b161ae1",
+    "FPSJS/modules/hybrid/view.js": "8bd4e8c0cbec24880562e4035c0b562576b30ea7047341ca6d3e9047d708af74",
+    "FPSJS/modules/hybrid/world.js": "5a5b7dc61d16813b218e0238a15e426943fb0cfe36481ece7eb9704384a9e656",
+    "FPSJS/modules/materials/program.js": "5ec051cc613129732a9cef293ec35eabf945d7a7ac2b3a1af9f202d3244d72b3",
+    "FPSJS/modules/proving-ground/clock.js": "64a204e9473b975f35d6c344a1e516dbdb483a58f49a31635dce1162b3f1c118",
+    "FPSJS/modules/radiance/orbit.js": "8a0e0c900c466f3b41167e8d1efdfcbe4de47d6c0336fcdad710bc299d2954e7",
+    "FPSJS/modules/radiance/pass.js": "33d51473b74ed7b7a90d052ce1cb17a4bac107eb708cec6dd126a9bdaa29759d",
+    "FPSJS/modules/radiance/sample.js": "b4e9659e2190e0c477123c1138d32d2eade5f76d7288701d6166cbad5893a578",
+    "FPSJS/modules/radiance/splats.js": "55f79effbf8ea7365add10738a159ebe419c383ad96a7f19b2e72a8c43a339a6",
+    "FPSJS/modules/sdk/index.js": "4fcbe9da7402016aef790afaf4f6bbbc87370aa4b3ecbb0958ca18637882b047",
+    "FPSJS/modules/sdk/mission.js": "6f5ce605517b9b8e35b97cbf841a2d6f0dc678ae492c5ad31642343ff9943a11",
+    "FPSJS/modules/sdk/survey.js": "df17ae687f2ce5107c8c030c9e0f6f3ec69f8a7ef2c326deafddac6eebafb822",
+    "FPSJS/vendor/vanillajs/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "FPSJS/vendor/vanillajs/NOTICE": "3e00b198d9b7e8cf9aba1b6095caf815dd276bd7cff6c3e517927bf690c2c302",
+    "FPSJS/vendor/vanillajs/modules/collision/index.js": "99c0f4bc106d4162fc5bea057a7108d7cf52526279b2a8ad4e4f27c1f0e6f5c1",
+    "FPSJS/vendor/vanillajs/modules/math/index.js": "4f4ebf0786b97342c11004b8830a535890b16693458a0436edb1fc581a411da7",
+    "FPSJS/vendor/vanillajs/modules/render-packing/index.js": "c42239a5be626feb53f11243dddaa034821daaa7ca667741495420dca8558733",
+    "FPSJS/vendor/vanillajs/modules/render-webgl/index.js": "b23b2c427d3bf8b29c991e3cf676bcda13bdffa9dae88bbb9f0f4594088aba2d",
+    "FPSJS/vendor/vanillajs/modules/time/index.js": "de94c0bc04e6a269504c5742455ce114f824c2c0d9d59a2fd94555df5d9bb4a2",
+    "VANILLAJS/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "VANILLAJS/NOTICE": "3e00b198d9b7e8cf9aba1b6095caf815dd276bd7cff6c3e517927bf690c2c302",
+    "VANILLAJS/modules/chip-audio/index.js": "7602c958dc91953e043cf11dd52c7b6e0274abba8e01841e6a30947be5ed6385",
+    "VANILLAJS/modules/chunk-grid/index.js": "be59c2e47fed46d6515e0e094dd54e160b45877600104bf8ce13cad64802312e"
+  }
+}
