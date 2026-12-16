@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; base-uri 'none'">
+<title>Gmakyr · Relay mission</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ice:#adffda;--ink:#071219;--dim:#a8b9c4;--amber:#ffc276}
+body{margin:0;background:#061118;color:#f2f8fa;font:16px system-ui,sans-serif;overflow:hidden}
+canvas,#cover,#hud{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#cover{display:flex;flex-direction:column;justify-content:space-between;padding:6vh 6vw;background:linear-gradient(90deg,#07121afe,#07121acf 35%,transparent 83%),linear-gradient(0deg,#07121ade,transparent 35%)}
+[hidden]{display:none!important}
+b,small,.mono,#hud,button{font:700 13px/1.5 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}
+b{color:var(--ice)}
+small,.mono{font-size:12px;color:var(--dim)}
+header,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+header b{letter-spacing:.25em;display:flex;align-items:center;gap:14px}
+header b:before{content:"";width:25px;height:25px;background:var(--ice);clip-path:polygon(50% 0,100% 29%,76% 43%,50% 28%,25% 43%,25% 60%,50% 75%,75% 60%,50% 60%,50% 47%,100% 47%,100% 73%,50% 100%,0 73%,0 29%)}
+section{max-width:min(690px,64vw)}
+h1{font:900 clamp(38px,7.8vw,122px)/.93 system-ui;letter-spacing:-.055em;text-transform:uppercase;margin:18px 0;overflow-wrap:anywhere;text-wrap:balance}
+p{line-height:1.5;color:#cbd8df;margin:12px 0 26px;max-width:440px}
+button{padding:12px 18px;color:inherit;background:#101f2acc;border:1px solid #546574;border-radius:4px;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--ice);box-shadow:0 0 18px #adffda30}
+button:disabled{opacity:.5;cursor:wait}
+#start{background:var(--ice);color:var(--ink);border-color:var(--ice)}
+#label,#target{color:var(--amber)}
+#hud{pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:4vmin;text-shadow:0 1px 4px black;background:linear-gradient(#040e18b0,transparent 19%,transparent 79%,#040e18b0)}
+#hud div{display:flex;justify-content:space-between;gap:10px;align-items:center}
+#hud button{pointer-events:auto;padding:6px 12px}
+#cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:24px monospace;color:var(--ice)}
+#prompt{position:absolute;top:58%;left:50%;transform:translateX(-50%);background:#0b1822dc;padding:7px 12px}
+#message{font-size:16px;letter-spacing:.03em;text-transform:none;overflow-wrap:anywhere}
+#touch{position:absolute;left:4vw;bottom:15vh;max-width:92vw;touch-action:none;user-select:none}
+#hud #touch button{width:44px;height:44px;padding:2px;touch-action:none}
+@media(pointer:fine){#hud #touch{display:none}}
+@media(max-width:720px),(max-height:580px){#cover{padding:5vmin;background:linear-gradient(90deg,#07121af7,#07121a70);overflow:auto;gap:20px}section{max-width:95vw}h1{font-size:clamp(30px,9vw,60px)}button{padding:9px}.row{gap:6px}#hud{font-size:11px}#stamp{display:none}}
+</style>
+</head>
+<body>
+<canvas id="world" aria-label="Mission view"></canvas>
+<div id="cover">
+<header><b>Gmakyr</b><small id="stamp"></small></header>
+<section>
+<b id="label">Signal relay &nbsp; / &nbsp; 01</b>
+<h1 id="title">Initialising</h1>
+<p id="brief">Checking world geometry…</p>
+<div class="row"><button id="start" disabled>Start mission ▶</button><button id="demo" disabled>Watch route</button><button id="restart" hidden>Restart</button><button id="save" hidden>Save replay</button></div>
+</section>
+<footer><small>WASD move · Mouse or arrows look · E use · Esc pause</small><button id="sound" aria-pressed="true">Sound on</button></footer>
+</div>
+<div id="hud" hidden>
+<div><b id="score"></b><span id="target"></span><button id="pause">Pause</button></div>
+<span id="cross">+</span><span id="prompt" hidden>E · Use</span>
+<div id="touch"><button data-key="KeyA">◀</button><button data-key="KeyW">▲</button><button data-key="KeyS">▼</button><button data-key="KeyD">▶</button><button data-key="KeyE">USE</button></div>
+<div><span id="message"></span><span id="batches"></span></div>
+</div>
+</body>
+</html>

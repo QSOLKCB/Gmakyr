@@ -8,6 +8,10 @@ For a new mission use `bun tools/gm.js new base.json` for Freight Exchange or `b
 4. Run `bun tools/gm.js check candidate.json` for reachability and `bun tools/gm.js playtest candidate.json candidate.run.json` for actual commands and re-simulation. Report both results and the replay SHA-256. If the pilot stalls, inspect the route, clearances and objective order. Check a manual playthrough separately.
 5. Return the patch and editable candidate. For human review use AI edits → Open patch on the unchanged base. Include an FPSJS export or rendered WAVs if requested. Record outstanding limitations and owner review separately.
 
+## Compile a playable build
+
+Use `bun tools/gm.js compile candidate.json candidate.world.json` for the packed mesh and manifest. Use `bun tools/gm.js build candidate.json candidate.html` for the complete offline game. Both commands consume the editable project and require new output filenames. Keep the project, mesh, replay and HTML hashes distinct. A compiled, connected route still needs a separate playtest. Run `tests/offline.py` with Python Playwright for changes to the compiler or player.
+
 ## Operation fields
 
 Every row includes `op` and exactly the listed additional keys. Coordinates are JSON arrays. IDs use a lowercase letter followed by up to 39 lowercase ASCII letters, digits or hyphens.

@@ -8,7 +8,7 @@
   <div class="row"><button id="new">New</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden>
   <button id="save">Save project</button><button id="export">Export FPSJS</button><button class="primary" id="play">▶ Playtest</button></div>
 </header>
-<nav><button data-tab="scene" class="active">Scene</button><button data-tab="events">Events</button><button data-tab="sound">Sound lab</button><button data-tab="agent">AI edits</button>
+<nav><button data-tab="scene" class="active">Scene</button><button data-tab="events">Events</button><button data-tab="sound">Sound lab</button><button data-tab="agent">AI edits</button><button data-tab="build">Build</button>
 <span class="spacer"></span><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button></nav>
 <main>
 <section id="scene">
@@ -50,6 +50,25 @@
 <p>Share a saved project with your agent. Paste its proposed changes here or open a patch. Review the result before applying it.</p>
 <div class="row"><button id="example">Example patch</button><button id="loadPatch">Open patch</button><input type="file" id="patchFile" accept=".json" hidden><button id="review" class="primary">Review</button><button id="accept" disabled>Apply reviewed edits</button></div>
 <div class="split"><textarea id="patch" aria-label="Proposed edits" spellcheck="false" maxlength="262144"></textarea><pre id="diff">No pending edits</pre></div></section>
+<section id="build" class="page" hidden>
+  <h1>World compiler</h1>
+  <p>Compile the saved state of this revision. Apply any pending form edits first.</p>
+  <div class="split">
+    <div><h2>01 / Bake the scene</h2>
+      <p>Check the route, partition the level into visible sectors and bake light onto surfaces. The same world powers the preview and your exported game.</p>
+      <div class="row"><button id="compile" class="primary">Compile world</button><button id="preview" disabled>Preview in 3D</button></div>
+      <p id="buildStatus" role="status">Ready to compile.</p>
+    </div>
+    <div><h2>02 / Play offline</h2>
+      <p>The standalone game includes your level, event rules, music and voices. Open the HTML file directly in a WebGL browser.</p>
+      <div class="row"><button id="standalone" class="primary" disabled>Save game HTML</button><button id="manifest" disabled>Save manifest</button></div>
+    </div>
+  </div>
+  <div id="buildStats" hidden>
+    <div class="metrics"><div><b id="sectors"></b>Sectors</div><div><b id="triangles"></b>Static triangles</div><div><b id="samples"></b>Light samples</div><div><b id="shaded"></b>Shadow samples</div></div>
+    <h2>SHA-256</h2><code id="digests"></code>
+  </div>
+</section>
 </main>
 <footer><span class="led"></span><span id="status" role="status">Ready</span><span class="spacer"></span><span class="tag" id="compute"></span><span class="tag" id="synthesis"></span><span id="rev"></span></footer>
 <script type="module" src="src/app.js"></script></body></html>

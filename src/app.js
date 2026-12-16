@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import {GroundClock,HybridView,SignalMission,OrbitCamera,orientation} from '../vendor/FPSJS/modules/sdk/index.js';
+import {WorldView} from './world-view.js';
 import {Lane} from './lane.js';
 import {edit,project,parse,identity,fire,PATCH,MAX,triggers,actions} from './project.js';
 import {starter} from './starter.js';
@@ -51,7 +52,15 @@ function commit(next,message='Changes applied',history=true,ops){
     while(undo.length>32||undo.reduce((sum,s)=>sum+s.length,0)>8*1024*1024)undo.shift();
     redo.length=0;
   }
-  stopAudio();p=next;snapshot=text;rev++;invalidate();refresh(ops);status(message);
+  stopAudio();
+  const hadBuild=!!compiled;
+  if(hadBuild||$('compile').disabled){
+    if(hadBuild){view?.dispose();view=null;}
+    compiled=null;analysis.cancel('compile');analysis.cancel('build');
+    buildState('Changes pending · compile this revision to export.');
+  }
+  p=next;snapshot=text;rev++;invalidate();refresh(ops);status(message);
+  if(hadBuild&&orbiting){$('mode').textContent='Orbit preview';if(!view)draw();}
 }
 function change(...ops){commit(edit(p,ops),undefined,true,ops);}
 function travel(from,to){
@@ -135,10 +144,8 @@ function draw(){
   if($('scene').hidden)return;
   if(!orbiting&&!mission){hit=drawPlan($('plan'),p.scene,selected,legs);return;}
   const canvas=$('view');
-  if(!view)view=new HybridView(canvas,p.scene);
-  const dpr=Math.min(devicePixelRatio,2,Math.sqrt(4194304/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
-  const w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
-  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  if(!view)view=compiled?new WorldView(canvas,p.scene,compiled):new HybridView(canvas,p.scene);
+  // Both views resize their drawing buffer from the actual CSS rectangle.
   if(mission){
     const {position,yaw,pitch,mask}=state;
     eye[0]=position[0];eye[2]=position[1];view.setRelays(mask);view.draw(eye,orientation(yaw,pitch),view.world.splats.length?'hybrid':'mesh');
@@ -149,7 +156,7 @@ function draw(){
 function mode(on){
   orbiting=on;orbit.detach();
   $('plan').hidden=on;$('view').hidden=!on;
-  $('mode').textContent=on?'Orbit preview':'Floor plan';
+  $('mode').textContent=on?(compiled?'Baked preview':'Orbit preview'):'Floor plan';
   $('planMode').classList.toggle('active',!on);$('orbitMode').classList.toggle('active',on);
   if(on){orbit.attach($('view'),draw);$('hint').textContent='Drag to orbit · scroll to zoom';}
   else choose(tool,assetId);
@@ -323,7 +330,9 @@ function clearKeys(){keys.clear();use=false;lookX=lookY=0;clock.reset();}
 function stopGame(){
   cancelAnimationFrame(frame);clearKeys();stopAudio();
   if(document.pointerLockElement===$('view'))document.exitPointerLock();
-  mission=null;state=null;analysis.cancel('replay');document.body.classList.remove('playing');$('hud').hidden=true;$('play').textContent='▶ Playtest';
+  mission=null;state=null;
+  if(compiled&&!(view instanceof WorldView)){view?.dispose();view=null;}
+  analysis.cancel('replay');document.body.classList.remove('playing');$('hud').hidden=true;$('play').textContent='▶ Playtest';
   mode(false);status('Back in editor');
 }
 function tick(){
@@ -394,6 +403,44 @@ window.addEventListener('pagehide',()=>{
   analysis.close();synth.close();orbit.detach();view?.dispose();view=null;
 });
 window.addEventListener('pageshow',e=>{if(e.persisted){mode(orbiting);survey();}});
+
+let compiled=null;
+function buildState(text,busy=false){
+  $('buildStatus').textContent=text;
+  $('compile').disabled=busy;
+  for(const id of ['preview','standalone','manifest'])$(id).disabled=busy||!compiled;
+  $('buildStats').hidden=!compiled;
+}
+click('compile',async()=>{
+  const version=rev;
+  buildState('Compiling geometry and lighting…',true);
+  try{
+    const world=await analysis.run('compile',snapshot);
+    if(!world||rev!==version)return;
+    const m=world.manifest;
+    if(!mission){view?.dispose();view=null;}
+    compiled=world;
+    $('sectors').textContent=m.sectors.length;
+    $('triangles').textContent=m.triangles.toLocaleString();
+    $('samples').textContent=m.lighting.samples.toLocaleString();
+    $('shaded').textContent=m.lighting.shaded.toLocaleString();
+    $('digests').textContent='Project  '+m.projectSha256+'\nMesh     '+m.meshSha256;
+    buildState('Compiled revision '+version+' · ready to preview or export.');
+    if(orbiting&&!mission){$('mode').textContent='Baked preview';draw();}
+  }catch(e){if(version===rev)buildState(e.message);}
+});
+click('manifest',()=>save('world.manifest.json',JSON.stringify(compiled.manifest,null,2)));
+click('preview',()=>{tab('scene');mode(true);});
+click('standalone',async()=>{
+  const version=rev;
+  buildState('Packaging the offline player…',true);
+  try{
+    const bytes=await analysis.run('build',{snapshot,world:compiled});
+    if(!bytes||rev!==version)return;
+    save('mission.html',bytes,'text/html');
+    buildState('Exported revision '+version+' · '+(bytes.length/1024).toFixed(1)+' KiB');
+  }catch(e){if(version===rev)buildState('Export failed. Check the local Bun installation or Pages bundle. '+e.message);}
+});
 
 let legs=[],generation=0;
 async function survey(){

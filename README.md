@@ -20,6 +20,28 @@ Open [127.0.0.1:8080](http://127.0.0.1:8080). Plain `python3 tools/serve.py` als
 
 **Save project** downloads the editable scene, events, score and voice. Apply form edits before switching tools. History is session-only. Reopen via Open. **Export FPSJS** contains just the standard scene for FPSJS Foundry. Its reference mission owns gameplay. Sound and event actions live in Gmakyr and are omitted from that interchange file.
 
+## GM-003 — The World Compiler
+
+**Build → Compile world → Preview in 3D** bakes the current revision. Use **Playtest** to walk it. Return to **Build → Save game HTML** for a self-contained first-person game. **Save manifest** downloads the draw ranges, lighting counts and project and mesh SHA-256 hashes. Commit pending form edits before compiling. Editing or undoing invalidates a build, and a disconnected route blocks compilation.
+
+Open the exported HTML file directly in a modern WebGL browser. No server or internet connection is required. Use **Start mission** to play with WASD, arrows or mouse look, E to interact, and Escape to pause. Touch controls support movement, dragging to look and Use. **Watch route** runs the pilot through the same simulation. A pilot can stall even when the route is connected. After extraction or timeout, **Save replay** downloads the verified FPSJS recording. The HTML contains the full project, including dialogue. Review its contents and rights before sharing.
+
+The hosted editor already contains the player bundle. Local HTML export requires Bun on PATH. The Python server builds the player on first export and caches the code until restart. The editor and geometry compiler still work without Bun. The CLI works offline with Bun 1.4.5.
+
+```sh
+bun tools/gm.js new freight.json
+bun tools/gm.js compile freight.json freight.world.json
+bun tools/gm.js build freight.json freight.html
+bun tools/gm.js playtest freight.json freight.run.json
+```
+
+### Compiled world format
+
+- `gmakyr.world.v1` stores a manifest and base64 mesh. Each vertex has six little-endian float32 values for XYZ and RGB. Three consecutive vertices make a triangle. Each sector records the first vertex, vertex count and full 3D bounds. The mesh digest covers the raw vertex bytes. The project digest covers the admitted JSON including events and audio.
+- The scene worker emits floor triangles and transformed boxes in up to 64 spatial batches. Each object belongs to one batch, even across boundaries. The renderer tests whole bounds against the camera frustum before submitting draw ranges from one GPU buffer. It does not infer occlusion behind walls.
+- A fixed directional light casts rays against transformed boxes at floor grid points and box corners. The compiler adds warm relay and cool exit lighting to vertex colours. Shadows interpolate across faces. Dynamic markers and FPSJS Gaussian splats are separate passes. Collision, objectives and replay still use the admitted FPSJS scene.
+- The offline player embeds the static mesh, project, event rules, audio synthesis, runtime and notices. The bundled script is built from repository code alone. Audio runs in a local worker. Deterministic comparisons use identical project bytes, runtime sources and Bun version. Hardware rasterisation and device audio output can differ.
+
 ## Events and sound
 
 - Events run from top to bottom on start, each newly activated relay, the last relay and extraction. Add integer points, show a message or speak the line captured when selecting Speak. Apply rules after editing. The last-relay condition requires at least one relay. Messages and score are presentation state and do not change FPSJS replay.
@@ -69,7 +91,7 @@ Run `uv run --offline --no-project --with playwright==1.62.0 python tests/bench.
 
 ## Regression tests
 
-[Gmakyr verification](https://github.com/QSOLKCB/Gmakyr/actions/workflows/verify.yml) runs on pull request heads, pushes to main and manual dispatch. Four jobs check the source and replay, the browser editor, the Blender handoff and static packaging. Only a verified main build can deploy the site. The package includes the editor, runtime modules, vendor lock, notices and revision. It omits tests, Python tools and local projects. Each runs on a GitHub-hosted Ubuntu runner without sibling checkouts. The source job keeps the Cold Storage project, patch, FPSJS scene, replay and SHA-256 checksums for 14 days. Run `sha256sum -c SHA256SUMS` inside the extracted artifact to verify it.
+[Gmakyr verification](https://github.com/QSOLKCB/Gmakyr/actions/workflows/verify.yml) runs on pull request heads, pushes to main and manual dispatch. Four jobs check the source and replay, the browser editor, the Blender handoff and static packaging. Only a verified main build can deploy the site. The package includes the editor, runtime modules, vendor lock, notices and revision. It omits tests, Python tools and local projects. Each runs on a GitHub-hosted Ubuntu runner without sibling checkouts. The source job keeps the Cold Storage project, patch, FPSJS scene, compiled world, HTML game, replay and SHA-256 checksums for 14 days. Run `sha256sum -c SHA256SUMS` inside the extracted artifact to verify it.
 
 To reproduce the source and browser checks locally, use a fresh output directory and a provisioned browser.
 
@@ -81,6 +103,8 @@ FOUNDRY_FIXTURE=tests/fixtures/foundry bun run test:browser
 ```
 
 The browser command uses Python Playwright and Chromium. For an isolated first-time setup with uv, provision them once using `uv run --no-project --with playwright==1.62.0 python -m playwright install chromium`. Then run `FOUNDRY_FIXTURE=tests/fixtures/foundry uv run --offline --no-project --with playwright==1.62.0 python tests/browser.py`. Alternatively set CHROMIUM to an installed browser executable. The test starts its own temporary localhost server, checks editing, undo, stale proposals, events, WebGL, exported audio hashes, a short extraction, replay verification and narrow layout. It fails on unexpected page errors or remote requests. The optional FOUNDRY_FIXTURE directory adds a local synthetic palette check using the original demoGLB package with assetId original, origin synthetic, author and licence null and rightsStatus NOT REVIEWED.
+
+Run `uv run --offline --no-project --with playwright==1.62.0 python tests/offline.py` to compare downloaded and CLI builds, open a file with the network disabled, exercise movement, pause and restart, and compare the completed pilot replay byte for byte.
 
 To repeat the optional Blender check after the mission test, run these commands from the repository root. The second process reopens the file and verifies the project digest, object counts, markers and crate transform.
 
@@ -97,7 +121,7 @@ Tested with Bun 1.4.5, Python 3.12.16, Chromium 158.0.8127.0, Playwright 1.62.0 
 
 See [NOTICE](NOTICE) and [the exact source lock](vendor/lock.json). The editor needs no sibling checkout. To restore its pinned source closure, prepare local siblings at the exact recorded revisions and run `python3 tools/vendor.py /path/to/parent` in a clean checkout, then review the diff.
 
-This first version targets the FPSJS planar mission format. Rust, WebGPU, full mesh editing, arbitrary game logic and standalone game publishing are outside this implementation.
+This first version targets the FPSJS planar mission format. Rust, WebGPU, full mesh editing and arbitrary game logic are outside this implementation.
 
 
 ## Design references for browser work

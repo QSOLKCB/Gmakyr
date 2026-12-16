@@ -8,6 +8,15 @@ import {speech} from './voice.js';
 
 export async function execute(kind,input){
   switch(kind){
+    case 'compile':{
+      const {compileWorld}=await import('./compiler.js');
+      return compileWorld(parse(input));
+    }
+    case 'build':{
+      const {gameHTML}=await import('./export.js');
+      const {default:runtime}=await import('./player-bundle.js');
+      return new TextEncoder().encode(await gameHTML(parse(input.snapshot),input.world,runtime));
+    }
     case 'music':return soundtrack(input);
     case 'voice':return speech(input);
     case 'survey':return analyse(input);

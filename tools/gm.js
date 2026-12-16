@@ -5,6 +5,9 @@ import {playtest} from '../src/pilot.js';
 import {starter} from '../src/starter.js';
 import {soundtrack} from '../src/music.js';
 import {speech} from '../src/voice.js';
+import {compileWorld,packWorld} from '../src/compiler.js';
+import {gameHTML} from '../src/export.js';
+import {runtime} from './runtime.js';
 import {compileScene} from '../vendor/FPSJS/modules/sdk/index.js';
 
 async function read(path,max=MAX){
@@ -51,13 +54,20 @@ async function run([command,input,other,out]){
       if(other)await write(other,replay);
       break;
     }
+    case 'compile':
+    case 'build':{
+      const world=await compileWorld(p),m=world.manifest;
+      print({base,meshSha256:m.meshSha256,triangles:m.triangles,sectors:m.sectors.length,lighting:m.lighting});
+      if(command==='compile')return write(other,packWorld(world));
+      return write(other,await gameHTML(p,world,await runtime()));
+    }
     case 'geometry':{
       const {boxes,splats,scene}=compileScene(p.scene);
       if(splats.length)throw Error('Blender handoff only supports box geometry');
       const {name,spawn,yaw,relays,exit,grid}=scene;
       return write(other,{base,name,grid,spawn,yaw,relays,exit,boxes});
     }
-    default:throw Error('Use new, blank, inspect, check, playtest, patch, apply, scene, music or voice');
+    default:throw Error('Use new, blank, inspect, check, playtest, patch, apply, scene, music, voice, compile or build');
   }
 }
 run(Bun.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1;});
