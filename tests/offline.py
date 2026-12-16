@@ -31,6 +31,15 @@ def game_test(browser,url,out):
     manifest=json.loads(download(editor,'manifest'))
     editor.click('#preview')
     expect(editor.locator('#mode')).to_have_text('Baked preview')
+    expect(editor.locator('#lighting')).to_be_visible()
+    editor.uncheck('#culling')
+    expect(editor.locator('#culled')).to_have_text('0 triangles skipped')
+    editor.check('#culling')
+    editor.select_option('#shadows','0')
+    expect(editor.locator('#sun')).to_be_disabled()
+    editor.select_option('#shadows','512')
+    expect(editor.locator('#sun')).to_be_enabled()
+    editor.locator('#sun').press('ArrowRight')
     editor.click('[data-tab=build]')
     game=out/'freight.html'
     game.write_bytes(download(editor,'standalone'))
@@ -56,6 +65,9 @@ def game_test(browser,url,out):
     page.on('request',lambda r:errors.append(r.url) if not r.url.startswith(('file:','blob:')) else None)
     page.goto(game.as_uri())
     expect(page.locator('#title')).to_have_text('Freight Exchange')
+    for quality in ('low','baked','high'):
+        page.click('#quality')
+        expect(page.locator('#quality')).to_have_text('Shadows '+quality)
     page.click('#start')
     expect(page.locator('#hud')).to_be_visible()
     page.keyboard.down('w')
@@ -85,6 +97,8 @@ if __name__=='__main__':
         Thread(target=http.serve_forever,daemon=True).start()
         b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--enable-unsafe-swiftshader'])
         try:
+            from visibility import test as visibility_test
+            visibility_test(b,f'http://127.0.0.1:{http.server_port}/')
             game_test(b,f'http://127.0.0.1:{http.server_port}/',Path(tmp))
         finally:
             b.close()

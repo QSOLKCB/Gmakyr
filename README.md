@@ -35,11 +35,33 @@ bun tools/gm.js build freight.json freight.html
 bun tools/gm.js playtest freight.json freight.run.json
 ```
 
+## GM-004 — Portal occlusion and dynamic shadows
+
+Compile any existing project, then choose **Preview in 3D**. Move **Sun** to sweep the light across the level. Toggle **Portals** to compare the same view and see how many additional triangles were skipped after sector testing. **Playtest** advances sunlight with the mission clock. Activating a relay raises its head and changes the shadow it casts.
+
+Preview controls are local to the editor. Standalone games start with portals enabled and high shadows. Use the **Shadows** button on the title or pause screen to cycle through high (1024²), low (512²) and baked lighting. The player falls back to baked lighting if the device lacks high precision fragment shading or a usable shadow framebuffer. Project files and FPSJS replays are unchanged. Rebuild an existing game to include the new renderer.
+
+### Try Lightwell
+
+Two offset doors separate three halls. Look for the shadows of the overhead slats, then follow the relay indicators to the north exit. Run these commands with fresh output names. Open `lightwell.json` in the editor or `lightwell.html` directly in a browser.
+
+```sh
+bun tools/gm.js blank blank.json
+bun tools/gm.js patch blank.json examples/lightwell.json lightwell.patch.json
+bun tools/gm.js apply blank.json lightwell.patch.json lightwell.json
+bun tools/gm.js check lightwell.json
+bun tools/gm.js playtest lightwell.json lightwell.run.json
+bun tools/gm.js build lightwell.json lightwell.html
+```
+
 ### Compiled world format
 
 - `gmakyr.world.v1` stores a manifest and base64 mesh. Each vertex has six little-endian float32 values for XYZ and RGB. Three consecutive vertices make a triangle. Each sector records the first vertex, vertex count and full 3D bounds. The mesh digest covers the raw vertex bytes. The project digest covers the admitted JSON including events and audio.
-- The scene worker emits floor triangles and transformed boxes in up to 64 spatial batches. Each object belongs to one batch, even across boundaries. The renderer tests whole bounds against the camera frustum before submitting draw ranges from one GPU buffer. It does not infer occlusion behind walls.
-- A fixed directional light casts rays against transformed boxes at floor grid points and box corners. The compiler adds warm relay and cool exit lighting to vertex colours. Shadows interpolate across faces. Dynamic markers and FPSJS Gaussian splats are separate passes. Collision, objectives and replay still use the admitted FPSJS scene.
+- The scene worker emits floor triangles and transformed boxes in up to 64 spatial batches. Each object belongs to one batch, even across boundaries. The renderer tests whole bounds against the camera frustum before submitting draw ranges from one GPU buffer. A sector starts with `floorCount` floor vertices, then 36 vertices per box.
+- The compiler selects up to 20 X and 20 Z planes through large opaque surfaces. The `portals` graph records each boundary’s open rectangles after subtracting solid cross sections. A camera ray can only move in one direction on each axis. Traversal clips the view through successive openings, combining paths from both sides of a cell. It checks tiles and whole boxes against all cells they touch, then submits contiguous runs in mesh order.
+- This is conservative visibility. Windows can pass above and below walls. Near-plane crossings, grazing faces and complex openings can draw extra geometry. Over 64 openings on an edge leave that edge open. Over six windows in a cell expand the last window. Markers and translucent splats use depth testing and never seal a portal.
+- A fixed directional light casts rays against transformed boxes at floor grid points and box corners. The compiler adds warm relay and cool exit lighting to vertex colours. Baked shadows interpolate across faces. The extra base64 `daylight` buffer stores RGB8 per vertex with local lights and no fixed shadows. Its SHA-256 covers those raw bytes.
+- The live WebGL 1 pass renders all boxes, floor and markers from the sun, including off-camera casters. Four filtered depth comparisons shade each fragment. The sun advances 0.2° every four simulation ticks. Camera movement reuses the map. Light, relay or resolution changes rebuild it. A single map covers the world, so very large scenes have coarser edges. Gaussian splats are a separate pass and do not cast or receive these shadows. Collision, objectives and replay still use the admitted FPSJS scene.
 - The offline player embeds the static mesh, project, event rules, audio synthesis, runtime and notices. The bundled script is built from repository code alone. Audio runs in a local worker. Deterministic comparisons use identical project bytes, runtime sources and Bun version. Hardware rasterisation and device audio output can differ.
 
 ## Events and sound
@@ -104,7 +126,7 @@ FOUNDRY_FIXTURE=tests/fixtures/foundry bun run test:browser
 
 The browser command uses Python Playwright and Chromium. For an isolated first-time setup with uv, provision them once using `uv run --no-project --with playwright==1.62.0 python -m playwright install chromium`. Then run `FOUNDRY_FIXTURE=tests/fixtures/foundry uv run --offline --no-project --with playwright==1.62.0 python tests/browser.py`. Alternatively set CHROMIUM to an installed browser executable. The test starts its own temporary localhost server, checks editing, undo, stale proposals, events, WebGL, exported audio hashes, a short extraction, replay verification and narrow layout. It fails on unexpected page errors or remote requests. The optional FOUNDRY_FIXTURE directory adds a local synthetic palette check using the original demoGLB package with assetId original, origin synthetic, author and licence null and rightsStatus NOT REVIEWED.
 
-Run `uv run --offline --no-project --with playwright==1.62.0 python tests/offline.py` to compare downloaded and CLI builds, open a file with the network disabled, exercise movement, pause and restart, and compare the completed pilot replay byte for byte.
+Run `uv run --offline --no-project --with playwright==1.62.0 python tests/offline.py` to compare WebGL pixels across 266 portal views, check off-camera shadows and baked fallback, compare downloaded and CLI builds, open a file with the network disabled, exercise movement, pause and restart, and compare the completed pilot replay byte for byte.
 
 To repeat the optional Blender check after the mission test, run these commands from the repository root. The second process reopens the file and verifies the project digest, object counts, markers and crate transform.
 

@@ -3,7 +3,7 @@
 // inside its private audio worker. No module fetches or editor are needed.
 import {SignalMission,GroundClock,orientation,verifyRun} from '../vendor/FPSJS/modules/sdk/index.js';
 import {project,identity,hash,fire} from './project.js';
-import {decodeMesh,meshBytes,WORLD} from './compiler.js';
+import {decodeBytes,decodeMesh,meshBytes,WORLD} from './compiler.js';
 import {WorldView} from './world-view.js';
 import {playtest} from './pilot.js';
 import {soundtrack} from './music.js';
@@ -23,10 +23,11 @@ if(typeof document==='undefined'){
 async function launch($,code){
   const data=JSON.parse($('payload').textContent);
   const {manifest:m,mesh}=data.world,p=project(data.project),s=p.scene;
-  const vertices=decodeMesh(mesh);
-  if(m.format!==WORLD||await identity(p)!==m.projectSha256||await hash(meshBytes(vertices))!==m.meshSha256)
+  const vertices=decodeMesh(mesh),daylight=decodeBytes(data.world.daylight);
+  if(m.format!==WORLD||await identity(p)!==m.projectSha256||await hash(meshBytes(vertices))!==m.meshSha256||
+      daylight.length!==vertices.length/2||await hash(daylight)!==m.daylightSha256)
     throw Error('The project or baked mesh does not match the build.');
-  const canvas=$('world'),view=new WorldView(canvas,s,{manifest:m,vertices});
+  const canvas=$('world'),view=new WorldView(canvas,s,{manifest:m,vertices,daylight});
   const clock=new GroundClock(),keys=new Set(),total=s.relays.length,all=(1<<total)-1;
   const [ox,oz]=s.grid.origin,[w,d]=s.grid.size.map(v=>v*s.grid.cell),span=Math.max(w,d);
   let mission,state,hud,mode='title',last=0,frame,recording,commands,dx=0,dy=0,use=false;
@@ -86,13 +87,25 @@ async function launch($,code){
     for(let n=state.mask;n;n&=n-1)active++;
     $('score').textContent=(commands?'Demo  /  ':'')+active+' / '+total+' relays  ·  '+hud.points+' pts';
   }
+  $('quality').onclick=()=>{
+    view.shadowSize=view.shadowSize===1024?512:view.shadowSize?0:1024;
+    $('quality').textContent='Shadows '+(view.shadowSize===1024?'high':view.shadowSize?'low':'baked');
+    draw();
+  };
   function draw(){
+    renderView();
+    if(view.shadowError){
+      $('quality').textContent='Shadows baked';
+      $('quality').disabled=true;
+    }
+  }
+  function renderView(){
     if(!state){
       view.draw([ox+w*.5+span*.28,span*.64,oz+d*.5+span*.77],orientation(.59,-.64));
       return;
     }
     const {mask,position:[x,z],yaw,pitch}=state;
-    view.setRelays(mask);view.draw([x,1.59,z],orientation(yaw,pitch));
+    view.setRelays(mask);view.draw([x,1.59,z],orientation(yaw,pitch),state.ticks);
     const batches=view.visible+' / '+m.sectors.length+' sectors';
     if($('batches').textContent!==batches)$('batches').textContent=batches;
     const index=s.relays.findIndex((_,i)=>!(mask&(1<<i)));

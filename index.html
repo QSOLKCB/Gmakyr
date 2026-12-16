@@ -17,6 +17,12 @@
 <h2>Scene tree <span id="count"></span></h2><div id="tree"></div></aside>
 <article>
 <div class="bar"><b id="mode">Floor plan</b><span class="spacer"></span><button id="planMode" class="active">2D</button><button id="orbitMode">3D</button><label>Snap <select id="snap"><option value=".5">0.5 m</option><option value="1">1 m</option><option value=".25">0.25 m</option></select></label></div>
+<div class="bar" id="lighting" hidden>
+  <label><input type="checkbox" id="culling" checked>Portals</label>
+  <label>Shadows <select id="shadows"><option value="1024">High</option><option value="512">Low</option><option value="0">Baked</option></select></label>
+  <label>Sun <input id="sun" type="range" min="-180" max="180" value="-55" aria-label="Preview sun angle"></label>
+  <span class="spacer"></span><span class="tag" id="culled"></span>
+</div>
 <div id="workspace"><canvas id="plan" aria-label="Editable floor plan" tabindex="0"></canvas><canvas id="view" tabindex="0" hidden></canvas><div id="hud" hidden></div></div>
 <div class="bar foot"><span id="hint">Click to select · choose an object to place</span><span class="spacer"></span><span id="coords"></span></div>
 </article>
@@ -66,6 +72,7 @@
   </div>
   <div id="buildStats" hidden>
     <div class="metrics"><div><b id="sectors"></b>Sectors</div><div><b id="triangles"></b>Static triangles</div><div><b id="samples"></b>Light samples</div><div><b id="shaded"></b>Shadow samples</div></div>
+    <p id="portalStats"></p>
     <h2>SHA-256</h2><code id="digests"></code>
   </div>
 </section>
