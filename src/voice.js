@@ -32,6 +32,7 @@ const sounds={
  p:[420,1130,2450,34,16],t:[440,2200,4600,32,16],k:[430,1920,2690,45,16]
 };
 const rate=22050;
+const osc=(age,f,next,mix,n)=>triangle(Math.floor(65536*age*(f*n+(next-f)*mix)/(n*rate)));
 const triangle=p=>Math.abs((p&65535)-32768)-16384;
 export function speech(input){
   const {text,pitch,speed,seed}=checkVoice(input);
@@ -49,8 +50,7 @@ export function speech(input){
     for(let i=0;i<n;i++){
       if(age>=period)age=0;
       const mix=Math.max(0,4*i-3*n);
-      const osc=(f,k)=>triangle(Math.floor(65536*age*(f*n+(next[k]-f)*mix)/(n*rate)));
-      const vowel=(osc(a,0)*5+osc(b,1)*3+osc(d,2)*2)*(period-age)/(period*7);
+      const vowel=(osc(age,a,next[0],mix,n)*5+osc(age,b,next[1],mix,n)*3+osc(age,d,next[2],mix,n)*2)*(period-age)/(period*7);
       rng=(Math.imul(rng,1664525)+1013904223)>>>0;
       const white=(rng>>>16)-32768;
       const hiss=(c==='s'||c==='t' ? white-prev : white+prev)*.19;

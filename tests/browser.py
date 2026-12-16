@@ -26,7 +26,21 @@ def test(browser,url):
     page.goto(url)
     expect(page.locator('#count')).to_have_text('20')
     expect(page.locator('#report')).to_contain_text('Connected')
+    expect(page.locator('#compute')).to_have_attribute('data-mode','worker')
     assert page.request.get(url+'.git/config').status==404
+    # A scene rename must leave unrelated controls and the canvas backing store intact.
+    assert page.evaluate('''()=>{
+      const before=['#tracker i','#env00','#palette button','#tree button'].map(s=>document.querySelector(s));
+      const watch=new MutationObserver(()=>{});
+      watch.observe(document.querySelector('#plan'),{attributes:true,attributeFilter:['width','height']});
+      const name=document.querySelector('#name');
+      for(const title of ['Dock','Freight Exchange']){
+        name.value=title;name.dispatchEvent(new Event('change'));
+      }
+      document.querySelector('#tree button').click();
+      const ok=!watch.takeRecords().length&&before.every(n=>n.isConnected);
+      watch.disconnect();return ok;
+    }''')
     original=download(page,'save')
     page.click('[data-asset=crate]')
     page.locator('#plan').click(position={'x':175,'y':180})
@@ -36,6 +50,7 @@ def test(browser,url):
     page.click('#redo')
     expect(page.locator('#count')).to_have_text('21')
     page.click('#undo')
+    expect(page.locator('#report')).to_contain_text('60 boxes')
     page.click('#orbitMode')
     assert page.locator('#view').evaluate("el => !!el.getContext('webgl')")
     page.click('#planMode')
@@ -58,12 +73,23 @@ def test(browser,url):
     page.click('#undo')
     page.click('[data-tab=sound]')
     page.click('#listen')
+    # Stop during a render. The following export still has to finish.
     page.click('#silence')
     page.click('#speak')
     track=hashlib.sha256(download(page,'wav')).hexdigest()
     voice=hashlib.sha256(download(page,'voiceWav')).hexdigest()
+    expect(page.locator('#synthesis')).to_have_attribute('data-mode','worker')
     assert track=='c2e3738108d4be7e9ca6203c6e7d7019215a43527611e6259049743cdff6315f'
     assert voice=='b7cbcda5187511ceaeff30adf701ed6867a176151296ad3323d5670545d3339b'
+    # Rapid exports reuse the workers. Stopping playback must leave exports intact.
+    with page.expect_download() as pending:
+        assert page.evaluate('''()=>{
+          const button=document.querySelector('#wav');
+          button.click();document.querySelector('#silence').click();
+          return button.disabled;
+        }''')
+    assert hashlib.sha256(pending.value.path().read_bytes()).hexdigest()==track
+    assert len(page.workers)==2
     page.fill('#env00','8')
     assert hashlib.sha256(download(page,'wav')).hexdigest()!=track
     page.click('[data-tab=scene]')
@@ -93,9 +119,22 @@ def test(browser,url):
     expect(page.locator('#plan')).to_be_visible()
     page.set_viewport_size({'width':390,'height':844})
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    expect(page.locator('#compute')).to_have_attribute('data-mode','worker')
     assert not errors,errors
     print('PASS',browser.version,'edit / history / WebGL / proposals / events / WAV parity / play / replay / mobile width')
     page.close()
+
+    fallback=browser.new_page()
+    fallback.add_init_script('window.Worker=undefined')
+    fallback.goto(url)
+    expect(fallback.locator('#report')).to_contain_text('Connected')
+    expect(fallback.locator('#compute')).to_have_attribute('data-mode','local')
+    fallback.click('[data-tab=sound]')
+    assert hashlib.sha256(download(fallback,'voiceWav')).hexdigest()==voice
+    expect(fallback.locator('#synthesis')).to_have_attribute('data-mode','local')
+    assert not fallback.workers
+    fallback.close()
+    print('PASS worker dispatch, cancellation, DOM reuse and local fallback')
 
 if __name__=='__main__':
     with server(0) as http,sync_playwright() as pw:

@@ -2,7 +2,11 @@
 
 Build a first-person relay mission by hand or with an AI collaborator. Edit the floor plan, arrange event rules, audition an original chip score and test the level in the same browser tab.
 
-## Open the studio
+[Open Gmakyr in your browser](https://qsolkcb.github.io/Gmakyr/) · [Check the deployed commit](https://qsolkcb.github.io/Gmakyr/revision.txt)
+
+The Pages editor runs locally in your tab. Opening a project or inspecting an asset reads the files you select on your device. Save downloads your changes. For a fully offline session, use the local server below.
+
+## Open the studio locally
 
 ```sh
 uv run --no-project python tools/serve.py
@@ -52,9 +56,20 @@ uv run --no-project python tools/blender.py cold.json cold.blend
 
 The CLI compiles the exact scene before launching a factory-clean background Blender with automatic script execution disabled. It creates a fresh editable blockout with transformed boxes, material colours, floor and marker empties. World (X,Y,Z) maps to Blender (X,−Z,Y) metres. The project digest is stored on the scene. Splats are rejected. This is a one-way geometry handoff. It excludes rules and audio.
 
+## Browser performance
+
+On wide screens the footer shows the last operation and processing time for each worker. One handles route surveys, AI patch review, FOUNDRY inspection and replay verification. The other renders chip tracks and speech, transferring each finished WAV buffer to the editor. Local mode uses the same functions on the UI thread when module workers cannot start. Large renders can briefly block input in this mode.
+
+- Each worker runs one task at a time and keeps only the most recent waiting request per task key. A new survey clears old route lines. An older result cannot paint over a newer edit. An idle worker exits after 30 seconds and a stuck worker times out after 60 seconds.
+- Stop audio cancels previews and queued dialogue. An explicit WAV download keeps the settings from the click that requested it. Playback starts only if the current session still owns the result.
+- Scene selections and resizes reuse the route. Music and event edits keep the compiled world. The editor reuses tracker cells, envelope controls and playtest inputs. It caps WebGL resolution at twice CSS density and approximately 4.2 million pixels.
+- Project admission, final application of a reviewed patch, simulation ticks and drawing remain on the main thread. Timing is diagnostic. It cannot change the simulation or generated audio.
+
+Run `uv run --offline --no-project --with playwright==1.62.0 python tests/bench.py` after provisioning Chromium. Run the same script from another checkout to measure that checkout. Five rounds each select 50 objects, rename the level 12 times and export the starter WAV. The report shows median synchronous handler times, added DOM nodes and total Chromium renderer main-thread MinorGC and MajorGC trace events. Export dispatch excludes rendering and download time. Worker collections, GPU performance and total memory consumption are outside those counts. CI checks the WAV hash on every round and sets no hardware-dependent speed threshold.
+
 ## Regression tests
 
-[Gmakyr verification](https://github.com/QSOLKCB/Gmakyr/actions/workflows/verify.yml) runs on pull request heads, pushes to main and manual dispatch. Three jobs check the source and replay, the browser editor and the Blender handoff. Each runs on a GitHub-hosted Ubuntu runner without sibling checkouts. The source job keeps the Cold Storage project, patch, FPSJS scene, replay and SHA-256 checksums for 14 days. Run `sha256sum -c SHA256SUMS` inside the extracted artifact to verify it.
+[Gmakyr verification](https://github.com/QSOLKCB/Gmakyr/actions/workflows/verify.yml) runs on pull request heads, pushes to main and manual dispatch. Four jobs check the source and replay, the browser editor, the Blender handoff and static packaging. Only a verified main build can deploy the site. The package includes the editor, runtime modules, vendor lock, notices and revision. It omits tests, Python tools and local projects. Each runs on a GitHub-hosted Ubuntu runner without sibling checkouts. The source job keeps the Cold Storage project, patch, FPSJS scene, replay and SHA-256 checksums for 14 days. Run `sha256sum -c SHA256SUMS` inside the extracted artifact to verify it.
 
 To reproduce the source and browser checks locally, use a fresh output directory and a provisioned browser.
 
@@ -83,3 +98,13 @@ Tested with Bun 1.4.5, Python 3.12.16, Chromium 158.0.8127.0, Playwright 1.62.0 
 See [NOTICE](NOTICE) and [the exact source lock](vendor/lock.json). The editor needs no sibling checkout. To restore its pinned source closure, prepare local siblings at the exact recorded revisions and run `python3 tools/vendor.py /path/to/parent` in a clean checkout, then review the diff.
 
 This first version targets the FPSJS planar mission format. Rust, WebGPU, full mesh editing, arbitrary game logic and standalone game publishing are outside this implementation.
+
+
+## Design references for browser work
+
+These are design studies. No upstream source or art was imported in this phase.
+
+- [qengine work dispatch](https://github.com/klaussilveira/qengine/blob/4bbbb604e5ce578541c8ed8c9f1f428d4fbf6c32/src/tools/common/threads.c) informed the separation of dispatch from task execution.
+- [Cubyz thread pool](https://github.com/PixelGuys/Cubyz/blob/a65fb6cb1ca82196c65c2d5497cc1f50c746a6a9/src/utils.zig#L756) tracks work by task type. Gmakyr shows per-task timing and replaces obsolete queued surveys.
+- [GDevelop object reuse](https://github.com/4ian/GDevelop/blob/18170452f518ef66e7fbc52c117bd5105139b79f/GDJS/Runtime/runtimeobject.ts#L451) informed persistent editor controls and selective updates.
+- [GameDev-Resources audio tools](https://github.com/Kavex/GameDev-Resources/blob/f7c89aae1128fe1ab5f5acaec4c1ab76ee87c7c3/README.md#audio-tools) is a catalogue. Its tracker and sound-effect references are useful for a future pattern editor and instrument presets. They are not runtime dependencies.

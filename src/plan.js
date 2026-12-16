@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import {compileScene,surveyScene} from '../vendor/FPSJS/modules/sdk/index.js';
+import {compileScene} from '../vendor/FPSJS/modules/sdk/index.js';
 
 export function icon(asset,materials){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -23,10 +23,14 @@ export function icon(asset,materials){
   }
   return svg;
 }
-export function drawPlan(canvas,s,selected){
+export function drawPlan(canvas,s,selected,legs){
   const ctx=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight;
   const dpr=Math.min(2,devicePixelRatio);
-  canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
+  const width=Math.round(w*dpr),height=Math.round(h*dpr);
+  if(canvas.width!==width)canvas.width=width;
+  if(canvas.height!==height)canvas.height=height;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w+1,h+1);ctx.textAlign='left';ctx.lineWidth=1;
   const {origin,size,cell}=s.grid,[dx,dz]=size.map(n=>n*cell);
   const unit=Math.max(.1,Math.min((w-46)/dx,(h-68)/dz));
   const left=(w-dx*unit)/2,top=(h-dz*unit)/2;
@@ -50,7 +54,7 @@ export function drawPlan(canvas,s,selected){
     if(b.instance===selected){ctx.strokeStyle='#afffc0';ctx.lineWidth=2;ctx.strokeRect(px-1,pz-1,bw+2,bh+2);ctx.lineWidth=1;}
   }
   ctx.globalAlpha=1;ctx.lineWidth=1.7;ctx.setLineDash([5,5]);ctx.strokeStyle='#91e4bb';
-  for(const {path} of surveyScene(s).legs){
+  for(const {path} of legs){
     ctx.beginPath();path.forEach(([a,b],i)=>i?ctx.lineTo(x(a),z(b)):ctx.moveTo(x(a),z(b)));ctx.stroke();
   }
   ctx.setLineDash([]);
@@ -64,7 +68,7 @@ export function drawPlan(canvas,s,selected){
     const r=canvas.getBoundingClientRect();
     const raw=[(e.clientX-r.left-left)/unit+origin[0],(e.clientY-r.top-top)/unit+origin[1]];
     if(raw.some((n,i)=>n<origin[i]||n>=origin[i]+size[i]*cell))return null;
-    const hit=boxes.findLast(b=>[0,2].every((k,i)=>raw[i]>=b.min[k]&&raw[i]<=b.max[k]));
+    const hit=boxes.findLast(b=>raw[0]>=b.min[0]&&raw[0]<=b.max[0]&&raw[1]>=b.min[2]&&raw[1]<=b.max[2]);
     const nearest=s.instances.find(t=>Math.hypot(t.at[0]-raw[0],t.at[2]-raw[1])<.45);
     return {at:raw.map(n=>Math.round(n/snap)*snap),id:hit?.instance??nearest?.id};
   };
