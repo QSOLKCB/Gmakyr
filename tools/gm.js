@@ -57,7 +57,8 @@ async function run([command,input,other,out]){
     case 'compile':
     case 'build':{
       const world=await compileWorld(p),m=world.manifest;
-      print({base,meshSha256:m.meshSha256,triangles:m.triangles,sectors:m.sectors.length,lighting:m.lighting});
+      print({base,meshSha256:m.meshSha256,daylightSha256:m.daylightSha256,triangles:m.triangles,
+        sectors:m.sectors.length,cells:(m.portals.x.length+1)*(m.portals.z.length+1),lighting:m.lighting});
       if(command==='compile')return write(other,packWorld(world));
       return write(other,await gameHTML(p,world,await runtime()));
     }

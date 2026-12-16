@@ -2,6 +2,7 @@
 import {compileScene,surveyScene} from '../vendor/FPSJS/modules/sdk/index.js';
 import {BoxVertexStream} from '../vendor/FPSJS/vendor/vanillajs/modules/render-packing/index.js';
 import {hash,identity,project} from './project.js';
+import {buildPortals} from './portals.js';
 
 export const WORLD='gmakyr.world.v1';
 const little=new Uint8Array(new Uint16Array([1]).buffer)[0]===1;
@@ -12,15 +13,20 @@ export function meshBytes(vertices){
   return bytes;
 }
 export function encodeMesh(vertices){
-  const bytes=meshBytes(vertices);
+  return encodeBytes(meshBytes(vertices));
+}
+function encodeBytes(bytes){
   let binary='';
   for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
   return btoa(binary);
 }
-export function decodeMesh(encoded){
+export function decodeBytes(encoded){
   const raw=atob(encoded),bytes=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-  const result=new Float32Array(bytes.buffer);
+  return bytes;
+}
+export function decodeMesh(encoded){
+  const bytes=decodeBytes(encoded),result=new Float32Array(bytes.buffer);
   if(!little){
     const view=new DataView(bytes.buffer);
     for(let i=0;i<result.length;i++)result[i]=view.getFloat32(i*4,true);
@@ -78,7 +84,7 @@ function bake(scene,boxes){
       const k=1/(1+.48*(dx*dx+dz*dz+dy*dy));
       if(n===lights.length-1)cool=k;else warm=Math.max(k,warm);
     }
-    return [sky+.75*warm,sky+.14*warm+.8*cool,sky+.11+.6*cool];
+    return [sky+.75*warm,sky+.14*warm+.8*cool,sky+.11+.6*cool,blocked ? .57 : 0];
   }
   const {origin:[ox,oz],size:[w,d],cell}=scene.grid;
   // At most 8 x 8 batches. The centre picks a unique owner, never the
@@ -97,9 +103,11 @@ function bake(scene,boxes){
     if(i<w&&j<d)bins[bin(j+.5,d,nz)*nx+bin(i+.5,w,nx)].tiles.push(j*(w+1)+i);
   }
   const vertices=new Float32Array(6*(w*d*6+boxes.length*36));
+  // RGB8 with local lights but without fixed sunlight occlusion.
+  const daylight=new Uint8Array(vertices.length/2);
   const sectors=[],stream=new BoxVertexStream(1);
   const order=[0,w+1,w+2,0,w+2,1];
-  let offset=0;
+  let offset=0,colorOffset=0;
   for(const {tiles,boxes:group} of bins){
     const first=offset/6;
     for(const k of tiles){
@@ -108,7 +116,10 @@ function bake(scene,boxes){
       for(const index of order){
         const [x,z,l]=floor[k+index];
         vertices[offset++]=x;vertices[offset++]=-.01;vertices[offset++]=z;
-        for(let c=0;c<3;c++)vertices[offset++]=tint[c]*l[c];
+        for(let c=0;c<3;c++){
+          daylight[colorOffset++]=Math.round(255*tint[c]*(l[c]+l[3]));
+          vertices[offset++]=tint[c]*l[c];
+        }
       }
     }
     for(const b of group){
@@ -117,7 +128,10 @@ function bake(scene,boxes){
         const x=data[i],y=data[i+1],z=data[i+2];
         const id=Number(x>b.center[0])+2*Number(y>b.center[1])+4*Number(z>b.center[2]);
         const l=corners[id]??=light(x,y,z,b);
-        for(let c=0;c<3;c++)data[i+c+3]=Math.min(1,data[i+c+3]*l[c]);
+        for(let c=0;c<3;c++){
+          daylight[colorOffset++]=Math.round(255*Math.min(1,data[i+c+3]*(l[c]+l[3])));
+          data[i+c+3]=Math.min(1,data[i+c+3]*l[c]);
+        }
       }
       vertices.set(data,offset);offset+=data.length;
     }
@@ -126,20 +140,20 @@ function bake(scene,boxes){
     for(let i=first*6;i<offset;i+=6)for(let c=0;c<3;c++){
       min[c]=Math.min(min[c],vertices[i+c]);max[c]=Math.max(max[c],vertices[i+c]);
     }
-    sectors.push({first,count:offset/6-first,min,max});
+    sectors.push({first,floorCount:tiles.length*6,count:offset/6-first,min,max});
   }
-  return {vertices,sectors,samples,shaded};
+  return {vertices,daylight,sectors,samples,shaded};
 }
 
 export async function compileWorld(input){
   const p=project(input),{scene,boxes,splats}=compileScene(p.scene);
   if(!surveyScene(scene).connected)throw Error('Unreachable mission landmark. Reconnect the route before building.');
-  const {vertices,sectors,samples,shaded}=bake(scene,boxes);
+  const {vertices,daylight,sectors,samples,shaded}=bake(scene,boxes);
   const manifest={format:WORLD,projectSha256:await identity(p),meshSha256:await hash(meshBytes(vertices)),
-    encoding:'xyz-rgb-f32le',boxes:boxes.length,splats:splats.length,triangles:vertices.length/18,
-    lighting:{samples,shaded},sectors};
-  return {manifest,vertices};
+    daylightSha256:await hash(daylight),encoding:'xyz-rgb-f32le',boxes:boxes.length,splats:splats.length,triangles:vertices.length/18,
+    lighting:{samples,shaded},sectors,portals:buildPortals(boxes)};
+  return {manifest,vertices,daylight};
 }
 export function packWorld(world){
-  return {manifest:world.manifest,mesh:encodeMesh(world.vertices)};
+  return {manifest:world.manifest,mesh:encodeMesh(world.vertices),daylight:encodeBytes(world.daylight)};
 }

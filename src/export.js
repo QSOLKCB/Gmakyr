@@ -3,7 +3,8 @@ import {identity,hash} from './project.js';
 import {packWorld,meshBytes} from './compiler.js';
 
 export async function gameHTML(p,world,runtime){
-  if(await identity(p)!==world.manifest.projectSha256||await hash(meshBytes(world.vertices))!==world.manifest.meshSha256)
+  if(await identity(p)!==world.manifest.projectSha256||await hash(meshBytes(world.vertices))!==world.manifest.meshSha256||
+      world.daylight.length!==world.vertices.length/2||await hash(world.daylight)!==world.manifest.daylightSha256)
     throw Error('The build changed. Recompile the world.');
   // Embed only inert JSON. Keep project names and event strings out of the
   // script, HTML attributes and replacement patterns, including literal $&.

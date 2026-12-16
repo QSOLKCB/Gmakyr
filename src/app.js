@@ -140,17 +140,30 @@ $('plan').onclick=safe(e=>{
     }
   }
 });
+for(const id of ['shadows','sun','culling'])$(id).oninput=safe(draw);
 function draw(){
   if($('scene').hidden)return;
+  $('lighting').hidden=!compiled||!orbiting;
   if(!orbiting&&!mission){hit=drawPlan($('plan'),p.scene,selected,legs);return;}
   const canvas=$('view');
   if(!view)view=compiled?new WorldView(canvas,p.scene,compiled):new HybridView(canvas,p.scene);
+  const built=view instanceof WorldView;
+  if(built){
+    view.culling=$('culling').checked;
+    view.shadowSize=Number($('shadows').value);
+    view.sun=Number($('sun').value);
+    $('sun').disabled=!view.shadowSize;
+  }
   // Both views resize their drawing buffer from the actual CSS rectangle.
   if(mission){
     const {position,yaw,pitch,mask}=state;
-    eye[0]=position[0];eye[2]=position[1];view.setRelays(mask);view.draw(eye,orientation(yaw,pitch),view.world.splats.length?'hybrid':'mesh');
+    eye[0]=position[0];eye[2]=position[1];view.setRelays(mask);view.draw(eye,orientation(yaw,pitch),built?state.ticks:view.world.splats.length?'hybrid':'mesh');
   }else{
     const pose=orbit.pose();view.setRelays(0);view.draw(pose.position,pose.orientation);
+  }
+  if(built){
+    const info=view.rejected+' triangles skipped'+(view.shadowError?' · Baked fallback':'');
+    if($('culled').textContent!==info)$('culled').textContent=info;
   }
 }
 function mode(on){
@@ -424,7 +437,9 @@ click('compile',async()=>{
     $('triangles').textContent=m.triangles.toLocaleString();
     $('samples').textContent=m.lighting.samples.toLocaleString();
     $('shaded').textContent=m.lighting.shaded.toLocaleString();
-    $('digests').textContent='Project  '+m.projectSha256+'\nMesh     '+m.meshSha256;
+    const cells=(m.portals.x.length+1)*(m.portals.z.length+1);
+    $('portalStats').textContent=cells+' visibility cells · Adjust shadows and sun in the 3D preview.';
+    $('digests').textContent='Project  '+m.projectSha256+'\nMesh     '+m.meshSha256+'\nDaylight '+m.daylightSha256;
     buildState('Compiled revision '+version+' · ready to preview or export.');
     if(orbiting&&!mission){$('mode').textContent='Baked preview';draw();}
   }catch(e){if(version===rev)buildState(e.message);}
