@@ -50,6 +50,9 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.5'
       - name: Install verified uv 0.8.22 for Linux x86-64
         working-directory: ${{ runner.temp }}
         run: |
@@ -69,6 +72,8 @@ jobs:
           FOUNDRY_FIXTURE: tests/fixtures/foundry
         run: uv run --offline --no-project --python 3.12 --with playwright==1.62.0 python tests/browser.py
 
+      - name: Compare CLI and worker builds, then play the downloaded file offline
+        run: uv run --offline --no-project --python 3.12 --with playwright==1.62.0 python tests/offline.py
       - name: Record Chromium timing and GC observations
         run: uv run --offline --no-project --python 3.12 --with playwright==1.62.0 python tests/bench.py
 
@@ -108,12 +113,16 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.5'
       - name: Stage runtime modules and notices only
         run: |
           python3 tools/vendor.py
           mkdir -p "$RUNNER_TEMP/site/src"
           cp index.html studio.css LICENSE NOTICE "$RUNNER_TEMP/site/"
           cp src/*.js "$RUNNER_TEMP/site/src/"
+          bun tools/runtime.js > "$RUNNER_TEMP/site/src/player-bundle.js"
           cp -R vendor "$RUNNER_TEMP/site/"
           echo "$GITHUB_SHA" > "$RUNNER_TEMP/site/revision.txt"
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
