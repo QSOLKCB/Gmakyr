@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gmakyr • Level studio</title><link rel="stylesheet" href="studio.css"></head>
+<body>
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path fill="#9ff5ba" d="M20 1 37 11 29 16 20 11 11 16V25L20 30 28 25H19V18H37V30L20 40 3 30V11Z"/></svg>Gmakyr</div>
+  <span class="tag">LOCAL STUDIO</span><strong id="title"></strong>
+  <div class="row"><button id="new">New</button><button id="open">Open</button><input id="file" type="file" accept=".json" hidden>
+  <button id="save">Save project</button><button id="export">Export FPSJS</button><button class="primary" id="play">▶ Playtest</button></div>
+</header>
+<nav><button data-tab="scene" class="active">Scene</button><button data-tab="events">Events</button><button data-tab="sound">Sound lab</button><button data-tab="agent">AI edits</button>
+<span class="spacer"></span><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button></nav>
+<main>
+<section id="scene">
+<aside><h2>Objects</h2><div id="palette"></div>
+<h2>Map tools</h2><div id="tools"></div>
+<h2>Scene tree <span id="count"></span></h2><div id="tree"></div></aside>
+<article>
+<div class="bar"><b id="mode">Floor plan</b><span class="spacer"></span><button id="planMode" class="active">2D</button><button id="orbitMode">3D</button><label>Snap <select id="snap"><option value=".5">0.5 m</option><option value="1">1 m</option><option value=".25">0.25 m</option></select></label></div>
+<div id="workspace"><canvas id="plan" aria-label="Editable floor plan" tabindex="0"></canvas><canvas id="view" tabindex="0" hidden></canvas><div id="hud" hidden></div></div>
+<div class="bar foot"><span id="hint">Click to select · choose an object to place</span><span class="spacer"></span><span id="coords"></span></div>
+</article>
+<aside><h2>Inspector</h2>
+<label>Level name<input id="name" maxlength="80"></label>
+<form id="inspector"><h3 id="selected"></h3>
+<div class="row" id="position"></div><div class="row"><label>Rotation<select id="turn"><option>0°</option><option>90°</option><option>180°</option><option>270°</option></select></label>
+<label>Scale<input type="number" id="scale" min=".01" max="16" step="any" required></label></div>
+<div class="row"><button class="primary">Apply</button><button type="button" id="delete">Remove</button></div></form>
+<h2>Level checks</h2><div id="report"></div>
+<h2>Local asset</h2><details><summary>FOUNDRY package</summary><p>Select manifest.json and its resources. A verified size can be placed as a plain box.</p>
+<label>Trusted manifest SHA-256<input id="pin" maxlength="64"></label>
+<input id="package" type="file" multiple><button id="verify">Inspect package</button><p id="item"></p><button hidden id="proxy">Create box</button></details>
+</aside>
+</section>
+<section id="events" class="page" hidden><h1>Event sheet</h1><p>Rules run in order when a condition occurs. Voice actions capture the current Sound lab line.</p>
+<div id="rules"></div><div class="row"><button id="addRule">+ Add rule</button><button id="applyRules" class="primary">Apply rules</button></div></section>
+<section id="sound" class="page" hidden><div class="split"><div><h1>Chip tracker</h1>
+<p>16 bars · 4 voices · 48 kHz stereo</p>
+<div class="row"><label>Seed<input id="seed" type="number"></label><label>BPM<input id="bpm" type="number" min="80" max="180"></label><label>Style<select id="style"><option>Pulse</option><option>Drift</option><option>Rush</option></select></label></div>
+<div id="envelopes"></div><p>Attack, decay and release use rate indices 0–15. Long envelopes cut off at the next step. Sustain sets the held level.</p>
+<div class="row"><button id="applyMusic">Apply song</button><button id="listen" class="primary">▶ Loop</button><button id="wav">Save WAV</button></div>
+<div id="tracker"></div></div>
+<div><h1>Robot voice</h1><p>Formant synthesis · 22.05 kHz mono</p>
+<label>Dialogue or effect<input id="line" maxlength="96"></label>
+<div class="row"><label>Pitch (Hz)<input id="pitch" type="number"></label><label>Speed (%)<input id="speed" type="number"></label><label>Noise seed<input id="noise" type="number"></label></div>
+<div class="row"><button id="applyVoice">Apply line</button><button id="speak" class="primary">▶ Speak</button><button id="voiceWav">Save WAV</button></div>
+<p>Use short English lines and phonetic spellings. Add a Speak action in Events to play a saved line.</p>
+<label class="check"><input type="checkbox" id="musicInGame"> Loop music during playtest</label><button id="silence">Stop audio</button></div></div></section>
+<section id="agent" class="page" hidden><h1>Review AI edits</h1>
+<p>Share a saved project with your agent. Paste its proposed changes here or open a patch. Review the result before applying it.</p>
+<div class="row"><button id="example">Example patch</button><button id="loadPatch">Open patch</button><input type="file" id="patchFile" accept=".json" hidden><button id="review" class="primary">Review</button><button id="accept" disabled>Apply reviewed edits</button></div>
+<div class="split"><textarea id="patch" aria-label="Proposed edits" spellcheck="false" maxlength="262144"></textarea><pre id="diff">No pending edits</pre></div></section>
+</main>
+<footer><span class="led"></span><span id="status" role="status">Ready</span><span class="spacer"></span><span id="rev"></span></footer>
+<script type="module" src="src/app.js"></script></body></html>
