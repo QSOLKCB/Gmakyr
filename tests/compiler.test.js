@@ -69,3 +69,26 @@ test('a stale project or changed mesh cannot be packaged and project text remain
   world.vertices[0]+=1;
   await expect(gameHTML(p,world,runtime)).rejects.toThrow('changed');
 });
+
+test('64×64 grid and 1,600 boxes match the exhaustive lighting reference',async()=>{
+  const stack={id:'stack',splats:[],boxes:Array.from({length:8},(_,i)=>({
+    material:'ice',size:[.5,.5,.5],center:[0,3+i*.7,0]
+  }))};
+  const rows=Array.from({length:200},(_,i)=>({op:'place',instance:{
+    asset:'stack',id:'stack-'+i,at:[i%20*3-30,0,Math.floor(i/20)*5-22],turn:i%4,scale:1
+  }}));
+  const first=edit(starter(true),[{op:'asset',asset:stack},
+    {op:'grid',grid:{origin:[-32,-32],size:[64,64],cell:1}},...rows.slice(0,100)]);
+  const {manifest:m}=await compileWorld(edit(first,rows.slice(100)));
+  expect(m.sectors.length).toBe(64);
+  expect(m.boxes).toBe(1600);
+  expect(m.triangles).toBe(27392);
+  expect(m.meshSha256).toBe('a3449d3f6a8854d6449abf7399c36dc205f5d5a7c77ebc377a8f7b7c02f8742b');
+});
+
+test('a roof larger than the index bucket budget still shades the entire floor',async()=>{
+  const roof={id:'roof',splats:[],boxes:[{center:[0,4,0],size:[80,1,80],material:'steel'}]};
+  const p=edit(starter(true),[{op:'asset',asset:roof},
+    {op:'place',instance:{asset:'roof',id:'ceiling',at:[0,0,0],turn:0,scale:1}}]);
+  expect((await compileWorld(p)).manifest.lighting.shaded).toBe(25*19);
+});

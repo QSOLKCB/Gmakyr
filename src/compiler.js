@@ -28,6 +28,30 @@ export function decodeMesh(encoded){
   return result;
 }
 
+// Along a ray with direction (-1/2, 1, -1/4), x+y/2 and z+y/4
+// are constant. Index the projected bounds once, with a conservative
+// margin. Very large boxes share one list to bound index storage.
+function shadowIndex(boxes){
+  const buckets=new Map(),wide=[];
+  const cell=n=>Math.floor(n/4);
+  const key=(u,v)=>u*1024+v; // World coordinates are bounded to ±512 m.
+  for(const b of boxes){
+    const {min,max}=b;
+    const left=cell(min[0]+min[1]/2-.00001),right=cell(max[0]+max[1]/2+.00001);
+    const near=cell(min[2]+min[1]/4-.00001),far=cell(max[2]+max[1]/4+.00001);
+    if((right-left+1)*(far-near+1)>64){wide.push(b);continue;}
+    for(let u=left;u<=right;u++)for(let v=near;v<=far;v++){
+      const k=key(u,v);
+      if(!buckets.has(k))buckets.set(k,[]);
+      buckets.get(k).push(b);
+    }
+  }
+  return (x,y,z,owner)=>{
+    const local=buckets.get(key(cell(x+y/2),cell(z+y/4)));
+    return (local&&shadow(x,y,z,local,owner))||shadow(x,y,z,wide,owner);
+  };
+}
+
 // Parallel sun rays. Test each unique box corner once and each floor grid
 // point once. Ignore hits behind the sample and the surface being shaded.
 function shadow(x,y,z,boxes,owner){
@@ -42,9 +66,10 @@ function shadow(x,y,z,boxes,owner){
 }
 function bake(scene,boxes){
   const lights=[...scene.relays,scene.exit];
+  const inShadow=shadowIndex(boxes);
   let samples=0,shaded=0;
   function light(x,y,z,b){
-    const blocked=shadow(x,y,z,boxes,b);
+    const blocked=inShadow(x,y,z,b);
     samples++;if(blocked)shaded++;
     const sky=blocked ? .47 : 1.04;
     let warm=0,cool=0;
